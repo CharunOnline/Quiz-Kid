@@ -7,8 +7,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Google Fonts: Prompt & Sarabun -->
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -541,8 +540,14 @@
             }
 
             document.getElementById('setupBanner').classList.add('hidden');
-            supabaseClient = window.supabase.createClient(url, key);
-
+            supabaseClient = window.supabase.createClient(url, key, {
+    auth: { persistSession: false },
+    global: {
+        headers: {
+            'apikey': key
+        }
+    }
+});
             await Promise.all([loadSubjectsUnits(), loadExamHistory()]);
             renderHomeDashboard();
         }
