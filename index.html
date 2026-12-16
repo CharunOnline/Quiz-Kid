@@ -3,11 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>คลังข้อสอบ ป.4 ภาคเรียนที่ 2/2569</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ตะลุยโจทย์ ป.4">
+    <title>ตะลุยโจทย์ ป.4 - คลังข้อสอบภาคเรียนที่ 2/2569</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Supabase JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>    <!-- Chart.js -->
+    <!-- Supabase JS (UMD Latest v2) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Google Fonts: Prompt & Sarabun -->
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -67,23 +71,31 @@
     <!-- Main Container -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
 
-        <!-- Setup Supabase Banner (แสดงเมื่อยังไม่ได้ใส่ URL/Key) -->
+        <!-- Setup Supabase Banner (ซ่อนไว้เป็นค่าเริ่มต้นเพราะฝังค่าในโค้ดแล้ว แต่เปิดแก้ได้จากหน้าแอดมิน) -->
         <div id="setupBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 mb-6 shadow-sm">
-            <h2 class="text-lg font-bold text-amber-900 mb-2">⚙️ ตั้งค่าการเชื่อมต่อ Supabase ครั้งแรก</h2>
-            <p class="text-sm text-amber-800 mb-4">กรุณานำ <b>Project URL</b> และ <b>Anon Public Key</b> จาก Supabase (เมนู Project Settings &rarr; API) มาวางด้านล่าง ข้อมูลจะถูกบันทึกไว้ในเบราว์เซอร์นี้</p>
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-lg font-bold text-amber-900">⚙️ ตั้งค่าการเชื่อมต่อ Supabase</h2>
+                <button onclick="document.getElementById('setupBanner').classList.add('hidden')" class="text-amber-700 text-sm font-bold">✕ ปิด</button>
+            </div>
+            <p class="text-sm text-amber-800 mb-4">ระบบเชื่อมต่อกับฐานข้อมูลเริ่มต้นไว้ให้แล้ว หากต้องการเปลี่ยนโปรเจกต์ใหม่สามารถแก้ไขด้านล่างได้</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
                 <div>
                     <label class="block text-xs font-semibold text-amber-900 mb-1">Supabase Project URL</label>
                     <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-amber-900 mb-1">Supabase Anon Key</label>
-                    <input type="text" id="cfgSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm">
+                    <label class="block text-xs font-semibold text-amber-900 mb-1">Supabase Publishable / Anon Key</label>
+                    <input type="text" id="cfgSupabaseKey" placeholder="sb_publishable_..." class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm">
                 </div>
             </div>
-            <button onclick="saveSupabaseConfig()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow">
-                บันทึกและเชื่อมต่อฐานข้อมูล
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="saveSupabaseConfig()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow">
+                    บันทึกและเชื่อมต่อฐานข้อมูล
+                </button>
+                <button onclick="clearCustomSupabaseConfig()" class="bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold px-4 py-2.5 rounded-xl text-sm">
+                    คืนค่าเริ่มต้นในโค้ด
+                </button>
+            </div>
         </div>
 
         <!-- VIEW 1: HOME DASHBOARD (หน้าเลือกวิชาสำหรับลูก) -->
@@ -500,8 +512,11 @@
 
     <script>
         // ==========================================
-        // 1. CONFIGURATION & STATE
+        // 1. CONFIGURATION & STATE (ฝังค่าเชื่อมต่อเริ่มต้นไว้ให้พร้อมใช้งานทุกเครื่อง)
         // ==========================================
+        const DEFAULT_SB_URL = 'https://odfxeieellydqnuwispu.supabase.co';
+        const DEFAULT_SB_KEY = 'sb_publishable_1Hc6JvLigworUMxyqKlwTg_30nIrVxF';
+
         let supabaseClient = null;
         let allSubjectsUnits = [];
         let examHistory = [];
@@ -530,8 +545,8 @@
         });
 
         async function initApp() {
-            const url = localStorage.getItem('p4_sb_url');
-            const key = localStorage.getItem('p4_sb_key');
+            const url = localStorage.getItem('p4_sb_url') || DEFAULT_SB_URL;
+            const key = localStorage.getItem('p4_sb_key') || DEFAULT_SB_KEY;
 
             if (!url || !key) {
                 document.getElementById('setupBanner').classList.remove('hidden');
@@ -541,13 +556,14 @@
 
             document.getElementById('setupBanner').classList.add('hidden');
             supabaseClient = window.supabase.createClient(url, key, {
-    auth: { persistSession: false },
-    global: {
-        headers: {
-            'apikey': key
-        }
-    }
-});
+                auth: { persistSession: false },
+                global: {
+                    headers: {
+                        apikey: key
+                    }
+                }
+            });
+
             await Promise.all([loadSubjectsUnits(), loadExamHistory()]);
             renderHomeDashboard();
         }
@@ -556,7 +572,7 @@
             const url = document.getElementById('cfgSupabaseUrl').value.trim();
             const key = document.getElementById('cfgSupabaseKey').value.trim();
             if (!url || !key) {
-                alert('กรุณากรอก URL และ Anon Key ให้ครบถ้วน');
+                alert('กรุณากรอก URL และ Key ให้ครบถ้วน');
                 return;
             }
             localStorage.setItem('p4_sb_url', url);
@@ -564,9 +580,16 @@
             initApp();
         }
 
+        function clearCustomSupabaseConfig() {
+            localStorage.removeItem('p4_sb_url');
+            localStorage.removeItem('p4_sb_key');
+            alert('คืนค่าการเชื่อมต่อเริ่มต้นเรียบร้อยแล้ว');
+            initApp();
+        }
+
         function resetSupabaseConfig() {
-            const url = localStorage.getItem('p4_sb_url') || '';
-            const key = localStorage.getItem('p4_sb_key') || '';
+            const url = localStorage.getItem('p4_sb_url') || DEFAULT_SB_URL;
+            const key = localStorage.getItem('p4_sb_key') || DEFAULT_SB_KEY;
             document.getElementById('cfgSupabaseUrl').value = url;
             document.getElementById('cfgSupabaseKey').value = key;
             document.getElementById('setupBanner').classList.remove('hidden');
@@ -584,7 +607,8 @@
 
             if (error) {
                 console.error(error);
-                alert('ไม่สามารถโหลดข้อมูลรายวิชาได้ กรุณาตรวจสอบการตั้งค่า Supabase');
+                document.getElementById('setupBanner').classList.remove('hidden');
+                alert('ไม่สามารถโหลดข้อมูลรายวิชาได้: ' + error.message);
                 return;
             }
             allSubjectsUnits = data || [];
@@ -604,10 +628,8 @@
 
             // คำนวณรายการข้อที่ตอบผิดสะสม (เฉพาะที่ยังไม่ได้ซ่อมผ่าน)
             wrongQuestionIds.clear();
-            // ไล่จากอดีตมาปัจจุบัน
             [...examHistory].reverse().forEach(record => {
                 if (record.mode === 'review' && record.score === record.total) {
-                    // ถ้าซ่อมผ่านครบให้ล้างออก
                     wrongQuestionIds.clear();
                 }
                 if (Array.isArray(record.wrong_question_ids)) {
@@ -634,7 +656,6 @@
         }
 
         function renderHomeDashboard() {
-            // คำนวณ Gamification Stats
             const totalStars = examHistory.reduce((sum, item) => sum + (item.stars || 0), 0);
             const totalSessions = examHistory.length;
             const streak = calculateStreak(examHistory);
@@ -644,7 +665,6 @@
             document.getElementById('statStreak').textContent = `${streak} วัน`;
             document.getElementById('statWrongCount').textContent = `${wrongQuestionIds.size} ข้อ`;
 
-            // จัดกลุ่มวิชาตาม Category
             const groupedByCategory = {};
             const uniqueSubjects = new Map();
 
@@ -668,6 +688,11 @@
 
             const container = document.getElementById('subjectsContainer');
             container.innerHTML = '';
+
+            if (uniqueSubjects.size === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-slate-400">ไม่พบข้อมูลรายวิชา กรุณาตรวจสอบการตั้งค่า Supabase</div>';
+                return;
+            }
 
             Object.keys(groupedByCategory).forEach(cat => {
                 const section = document.createElement('div');
@@ -734,7 +759,7 @@
                 card.className = 'bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:border-indigo-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
                 card.innerHTML = `
                     <div class="space-y-1">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="font-bold text-slate-800 text-base">${u.unit_name}</span>
                             ${u.tts_lang ? `<span class="text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">🔊 มีเสียงอ่าน</span>` : ''}
                             ${u.is_dictation ? `<span class="text-[11px] bg-pink-50 text-pink-700 px-2 py-0.5 rounded-full font-medium">✍️ เขียนตามคำบอก</span>` : ''}
@@ -770,7 +795,6 @@
                 return;
             }
 
-            // สุ่มลำดับข้อสอบ
             currentQuestions = shuffleArray(data);
             setupQuizSession(`${currentSubject} (${unitName === 'ALL' ? 'รวมทุกหน่วย' : unitName})`);
         }
@@ -843,7 +867,6 @@
             const ttsBox = document.getElementById('qTtsBox');
             if (q.tts_text) {
                 ttsBox.classList.remove('hidden');
-                // เล่นเสียงอัตโนมัติในโหมดเขียนตามคำบอก
                 if (q.question_type === 'dictation') {
                     setTimeout(() => playQuestionAudio(), 400);
                 }
@@ -868,6 +891,7 @@
                 const input = document.getElementById('dictationInput');
                 input.value = '';
                 input.disabled = false;
+                input.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'border-rose-500', 'bg-rose-50', 'text-rose-800');
                 document.getElementById('btnSubmitDictation').classList.remove('hidden');
                 input.focus();
             } else {
@@ -903,7 +927,6 @@
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(q.tts_text);
 
-            // ตรวจจับภาษาจากวิชาหรือตัวอักษร
             const unitMeta = allSubjectsUnits.find(u => u.subject_name === q.subject_name);
             if (unitMeta && unitMeta.tts_lang) {
                 utterance.lang = unitMeta.tts_lang;
@@ -915,7 +938,7 @@
                 utterance.lang = 'en-US';
             }
 
-            utterance.rate = 0.85; // พูดช้าลงนิดหน่อยให้เด็กฟังชัด
+            utterance.rate = 0.85;
             window.speechSynthesis.speak(utterance);
         }
 
@@ -939,7 +962,6 @@
                 });
             }
 
-            // Highlight Buttons
             ['A', 'B', 'C', 'D'].forEach(k => {
                 const btn = document.getElementById(`choiceBtn_${k}`);
                 if (!btn) return;
@@ -954,7 +976,6 @@
                         btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
                     }
                 } else {
-                    // Exam mode: แค่ไฮไลต์ข้อที่เลือก
                     if (k === selectedKey) {
                         btn.classList.remove('border-slate-200');
                         btn.classList.add('border-indigo-500', 'bg-indigo-50');
@@ -965,7 +986,6 @@
             if (quizMode === 'practice' || quizMode === 'review') {
                 showInstantFeedback(isCorrect, q.explanation);
             } else {
-                // โหมดจำลองสอบ ไปข้อถัดไปอัตโนมัติใน 0.4 วิ
                 setTimeout(() => nextQuestion(), 400);
             }
         }
@@ -1040,7 +1060,6 @@
             if (percent >= 80) stars = 3;
             else if (percent >= 50) stars = 2;
 
-            // บันทึกประวัติลง Supabase
             await supabaseClient.from('exam_history').insert([{
                 subject_name: currentSubject,
                 unit_name: currentUnit,
@@ -1054,7 +1073,6 @@
 
             await loadExamHistory();
 
-            // แสดงผลหน้าสรุป
             document.getElementById('resultStarsDisplay').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
             document.getElementById('resultTitle').textContent = percent >= 80 ? 'สุดยอดไปเลย! ได้ 3 ดาวเต็ม!' : (percent >= 50 ? 'ทำได้ดีมาก! ฝึกอีกนิดเต็มแน่นอน' : 'สู้ๆ นะ! มาทบทวนข้อที่ผิดกัน');
             document.getElementById('resultScoreText').textContent = `${currentScore}/${total}`;
@@ -1096,7 +1114,6 @@
         function showStatsModal() {
             document.getElementById('modalStats').classList.remove('hidden');
 
-            // คำนวณคะแนนเฉลี่ยรายวิชา
             const subjectScores = {};
             examHistory.forEach(h => {
                 if (h.mode === 'review') return;
@@ -1133,7 +1150,6 @@
                 }
             });
 
-            // ประวัติล่าสุด
             const histContainer = document.getElementById('historyListContainer');
             if (!examHistory.length) {
                 histContainer.innerHTML = '<div class="text-slate-400 text-center py-4">ยังไม่มีประวัติการทำข้อสอบ</div>';
@@ -1306,7 +1322,6 @@
             }
 
             alert('✅ บันทึกข้อสอบเรียบร้อยแล้ว!');
-            // ล้างฟอร์มบางส่วนเพื่อเตรียมเพิ่มข้อถัดไป
             ['admQuestion', 'admTtsText', 'admImageUrl', 'admChoiceA', 'admChoiceB', 'admChoiceC', 'admChoiceD', 'admCorrectDictation', 'admExplanation'].forEach(id => {
                 document.getElementById(id).value = '';
             });
@@ -1361,7 +1376,6 @@
             }
 
             try {
-                // ล้าง markdown code block เผื่อผู้ใช้ก๊อปปี้ติด ```json มาด้วย
                 const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '');
                 const parsed = JSON.parse(cleaned);
                 if (!Array.isArray(parsed) || parsed.length === 0) {
