@@ -585,6 +585,7 @@
         let currentScore = 0;
         let currentCombo = 0;
         let currentWrongIds = [];
+        let currentWrongAnswersMap = {}; // เก็บ { question_id: "คำตอบที่น้องเลือก" }
         let currentWrongDetails = [];
         let quizMode = 'practice';
         let timerInterval = null;
@@ -1035,6 +1036,7 @@
             currentScore = 0;
             currentCombo = 0;
             currentWrongIds = [];
+            currentWrongAnswersMap = {};
             currentWrongDetails = [];
             elapsedSeconds = 0;
 
@@ -1163,6 +1165,7 @@
             } else {
                 playSfx('wrong');
                 currentWrongIds.push(q.id);
+                currentWrongAnswersMap[q.id] = selectedKey;
                 currentWrongDetails.push({
                     question: q.question_text,
                     userAns: getChoiceText(q, selectedKey),
@@ -1222,6 +1225,7 @@
             } else {
                 playSfx('wrong');
                 currentWrongIds.push(q.id);
+                currentWrongAnswersMap[q.id] = userVal;
                 currentWrongDetails.push({
                     question: `เขียนตามคำบอก: "${q.tts_text}"`,
                     userAns: userVal,
@@ -1280,7 +1284,8 @@
                 total: total,
                 stars: stars,
                 duration_sec: elapsedSeconds,
-                wrong_question_ids: currentWrongIds
+                wrong_question_ids: currentWrongIds,
+                wrong_answers: currentWrongAnswersMap
             }]);
 
             await refreshAllData();
@@ -1412,22 +1417,32 @@
                 return;
             }
 
-            list.innerHTML = data.map((q, i) => `
-                <div class="bg-white p-3.5 rounded-xl border border-rose-200 space-y-1.5">
-                    <div class="font-bold text-slate-800 text-sm">${i + 1}. ${q.question_text}</div>
-                    ${q.image_url ? `<img src="${q.image_url}" class="max-h-36 rounded-lg border border-slate-200 my-1">` : ''}
-                    ${q.question_type === 'mcq' ? `
-                        <div class="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1">
-                            <div>ก. ${q.choice_a || '-'}</div>
-                            <div>ข. ${q.choice_b || '-'}</div>
-                            <div>ค. ${q.choice_c || '-'}</div>
-                            <div>ง. ${q.choice_d || '-'}</div>
-                        </div>
-                    ` : ''}
-                    <div class="text-xs text-emerald-700 font-bold pt-1">✅ เฉลยที่ถูกต้อง: ${q.question_type === 'mcq' ? getChoiceText(q, q.correct_answer) : q.correct_answer}</div>
-                    ${q.explanation ? `<div class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">💡 ${q.explanation}</div>` : ''}
-                </div>
-            `).join('');
+            const userAnswersMap = record.wrong_answers || {};
+
+            list.innerHTML = data.map((q, i) => {
+                const userRawAns = userAnswersMap[q.id] || userAnswersMap[String(q.id)];
+                const userAnsText = userRawAns
+                    ? (q.question_type === 'mcq' ? getChoiceText(q, userRawAns) : userRawAns)
+                    : null;
+
+                return `
+                    <div class="bg-white p-3.5 rounded-xl border border-rose-200 space-y-1.5">
+                        <div class="font-bold text-slate-800 text-sm">${i + 1}. ${q.question_text}</div>
+                        ${q.image_url ? `<img src="${q.image_url}" class="max-h-36 rounded-lg border border-slate-200 my-1">` : ''}
+                        ${q.question_type === 'mcq' ? `
+                            <div class="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1">
+                                <div>ก. ${q.choice_a || '-'}</div>
+                                <div>ข. ${q.choice_b || '-'}</div>
+                                <div>ค. ${q.choice_c || '-'}</div>
+                                <div>ง. ${q.choice_d || '-'}</div>
+                            </div>
+                        ` : ''}
+                        ${userAnsText ? `<div class="text-xs text-rose-600 font-bold pt-1">❌ ที่น้องตอบ: ${userAnsText}</div>` : ''}
+                        <div class="text-xs text-emerald-700 font-bold ${userAnsText ? '' : 'pt-1'}">✅ เฉลยที่ถูกต้อง: ${q.question_type === 'mcq' ? getChoiceText(q, q.correct_answer) : q.correct_answer}</div>
+                        ${q.explanation ? `<div class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">💡 ${q.explanation}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
 
             box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
