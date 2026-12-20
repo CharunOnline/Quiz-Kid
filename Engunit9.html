@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เกมคำศัพท์ ป.4 Unit 9</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f7fb; margin: 0; padding: 16px; color: #1f2937; }
+    .wrap { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+    h1 { margin: 0 0 12px; font-size: 1.35rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 1rem; cursor: pointer; background: #e5e7eb; }
+    button.active { background: #2563eb; color: #fff; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .card { border: 2px solid #e5e7eb; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; background: #fafafa; }
+    .card.picked { border-color: #2563eb; background: #eff6ff; }
+    .card.done { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    input { flex: 1; padding: 12px; font-size: 1.05rem; border: 2px solid #cbd5e1; border-radius: 10px; }
+    .msg { margin-top: 12px; font-weight: 600; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Unit 9: Seasons & Activities</h1>
+    <div class="tabs">
+      <button id="t-match" class="active" onclick="setMode('match')">1. จับคู่คำ</button>
+      <button id="t-spell" onclick="setMode('spell')">2. ฝึกสะกดคำ</button>
+    </div>
+    <div id="app"></div>
+  </div>
+  <script>
+    const WORDS = [
+      { en: "play tag", th: "วิ่งไล่จับ" },
+      { en: "fountain", th: "น้ำพุ" },
+      { en: "playground", th: "สนามเด็กเล่น" },
+      { en: "vacation", th: "วันหยุด" },
+      { en: "always", th: "เสมอ" },
+      { en: "often", th: "บ่อยๆ" },
+      { en: "never", th: "ไม่เคย" },
+      { en: "sometimes", th: "บางครั้ง" },
+      { en: "race", th: "แข่งขัน" },
+      { en: "winter", th: "ฤดูหนาว" },
+      { en: "fall", th: "ฤดูใบไม้ร่วง" },
+      { en: "spring", th: "ฤดูใบไม้ผลิ" },
+      { en: "summer", th: "ฤดูร้อน" }
+    ];
+    let mode = "match", pickedEn = null, pickedTh = null, done = new Set(), spellIdx = 0, score = 0;
+
+    function speak(text) {
+      if ("speechSynthesis" in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        speechSynthesis.speak(u);
+      }
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById("t-match").classList.toggle("active", m === "match");
+      document.getElementById("t-spell").classList.toggle("active", m === "spell");
+      render();
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      if (mode === "match") {
+        const subset = WORDS.slice(0, 6);
+        const thList = [...subset].sort(() => Math.random() - 0.5);
+        app.innerHTML = `
+          <p>จิ้มคำศัพท์อังกฤษ แล้วจิ้มความหมายไทย (จับคู่ให้ครบ 6 คำ)</p>
+          <div class="grid">
+            <div>${subset.map(w => `<div class="card ${done.has(w.en)?'done':pickedEn===w.en?'picked':''}" onclick="pickEn('${w.en}')">${w.en}</div>`).join("")}</div>
+            <div>${thList.map(w => `<div class="card ${done.has(w.en)?'done':pickedTh===w.th?'picked':''}" onclick="pickTh('${w.en}','${w.th}')">${w.th}</div>`).join("")}</div>
+          </div>
+          <div class="row"><button onclick="done.clear();pickedEn=null;pickedTh=null;render();">เริ่มรอบใหม่</button></div>
+        `;
+      } else {
+        const w = WORDS[spellIdx % WORDS.length];
+        app.innerHTML = `
+          <p>ความหมาย: <strong>${w.th}</strong> (${spellIdx + 1}/${WORDS.length})</p>
+          <button onclick="speak('${w.en}')">🔊 ฟังเสียงคำศัพท์</button>
+          <div class="row">
+            <input id="ans" placeholder="พิมพ์คำศัพท์ภาษาอังกฤษ..." autocomplete="off" />
+            <button class="active" onclick="checkSpell()">ตรวจคำตอบ</button>
+          </div>
+          <div class="msg" id="msg">คะแนน: ${score}</div>
+        `;
+      }
+    }
+
+    function pickEn(en) { if (!done.has(en)) { pickedEn = en; checkMatch(); } }
+    function pickTh(en, th) {
+      if (done.has(en)) return;
+      pickedTh = th;
+      if (pickedEn === en) { done.add(en); speak(en); }
+      pickedEn = null; pickedTh = null; render();
+    }
+    function checkMatch() { speak(pickedEn); render(); }
+    function checkSpell() {
+      const w = WORDS[spellIdx % WORDS.length];
+      const val = document.getElementById("ans").value.trim().toLowerCase();
+      const msg = document.getElementById("msg");
+      if (val === w.en) {
+        score++; spellIdx++; speak(w.en);
+        setTimeout(render, 500);
+      } else {
+        msg.textContent = `ยังไม่ตรง ลองดูคำนี้: ${w.en} (${w.th})`;
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
