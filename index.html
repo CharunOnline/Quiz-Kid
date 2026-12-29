@@ -489,6 +489,29 @@
                     </button>
                     <p id="aiPromptStatus" class="text-xs text-emerald-700 font-semibold hidden">✅ คัดลอกคำสั่งเรียบร้อย!</p>
                 </div>
+                <!-- กล่อง Gen คำสั่ง AI สร้างข้อสอบเขียนคำศัพท์ (Dictation) -->
+<div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-3 mb-4">
+    <div class="font-bold text-indigo-900 text-sm flex items-center gap-1.5">
+        ✨ สร้างคำสั่ง AI ดึงคำศัพท์จากรูปภาพ (โหมดเขียนตามคำบอก)
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div>
+            <label class="block font-bold text-slate-700 mb-1">1. เลือกภาษาของคำศัพท์</label>
+            <select id="dictGenLang" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-medium">
+                <option value="th">🇹🇭 ภาษาไทย (บัญชีคำพื้นฐาน / เขียนตามคำบอก)</option>
+                <option value="en">🇬🇧 ภาษาอังกฤษ (ฟังเสียง + คำแปลใบ้)</option>
+            </select>
+        </div>
+        <div>
+            <label class="block font-bold text-slate-700 mb-1">2. ชื่อชุด / บทเรียน (เช่น ชุดที่ 13, Unit 8)</label>
+            <input type="text" id="dictGenSetName" placeholder="เช่น ชุดที่ 13 หรือ Unit 8" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white">
+        </div>
+    </div>
+    <button type="button" onclick="generateDictationPrompt()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-sm">
+        📋 คัดลอกคำสั่ง AI (นำไปวางพร้อมแนบรูปภาพคำศัพท์)
+    </button>
+    <div id="dictGenStatus" class="hidden text-xs text-emerald-700 font-bold text-center"></div>
+</div>
 
                 <div class="space-y-3">
                     <h3 class="font-bold text-slate-800 text-base">ขั้นตอนที่ 2: วางโค้ด JSON ที่ได้จาก AI แล้วกดบันทึก</h3>
@@ -1213,7 +1236,10 @@
             document.getElementById('btnSubmitDictation').classList.add('hidden');
 
             const q = currentQuestions[currentIndex];
-            const isCorrect = userVal === q.correct_answer.trim();
+            // ตัดช่องว่างหัว-ท้าย และเปรียบเทียบแบบไม่สนตัวพิมพ์เล็ก-ใหญ่ (รองรับทั้งไทยและอังกฤษ)
+            const cleanUserVal = userVal.trim().replace(/\s+/g, ' ').toLowerCase();
+            const cleanCorrectAns = (q.correct_answer || '').trim().replace(/\s+/g, ' ').toLowerCase();
+            const isCorrect = cleanUserVal === cleanCorrectAns;
 
             saveQuestionProgressItem(q.id, isCorrect);
             updateComboUI(isCorrect);
@@ -1614,6 +1640,97 @@
             });
         }
 
+        function generateDictationPrompt() {
+            const lang = document.getElementById('dictGenLang').value;
+            const setName = document.getElementById('dictGenSetName').value.trim() || 'ชุดคำศัพท์';
+            
+            // ดึงชื่อวิชาและหน่วยที่เลือกไว้ในหน้าผู้ปกครอง (หากหาไม่เจอจะใช้ค่าเริ่มต้น)
+            const subjectSelect = document.getElementById('importSubjectSelect') || document.getElementById('admSubject');
+            const unitSelect = document.getElementById('importUnitSelect') || document.getElementById('admUnit');
+
+            const subjectName = (subjectSelect && subjectSelect.value) ? subjectSelect.value : (lang === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ');
+            const unitName = (unitSelect && unitSelect.value) ? unitSelect.value : (lang === 'th' ? 'ฉบับที่ 1 การอ่าน เขียน และการใช้หลักภาษา' : 'Unit 8 Going Places');
+
+            let promptText = '';
+
+            if (lang === 'th') {
+                promptText = `ทำหน้าที่เป็นครูภาษาไทยระดับประถมศึกษาปีที่ 4
+จากรูปภาพหรือไฟล์ "บัญชีคำพื้นฐาน / คำศัพท์" ที่แนบมานี้ ช่วยดึงคำศัพท์ภาษาไทยออกมาให้ครบทุกคำ
+
+จากนั้นนำไปสร้างเป็นแบบฝึกหัดโหมดเขียนตามคำบอก (dictation) สำหรับนำเข้าฐานข้อมูลแอป "ตะลุยโจทย์ Kids"
+โดยใช้ข้อมูลต่อไปนี้:
+- subject_name: "${subjectName}"
+- unit_name: "${unitName}"
+
+เงื่อนไขสำคัญ:
+1. ตอบกลับมาเป็นโค้ด JSON Array ล้วนๆ เท่านั้น ไม่ต้องมีคำอธิบายเกริ่นนำหรือปิดท้าย
+2. ตรวจสอบตัวสะกด วรรณยุกต์ และตัวการันต์ภาษาไทยให้ถูกต้องตามพจนานุกรม 100%
+3. ช่อง question_text ให้ใส่ว่า "กดปุ่มลำโพงเพื่อฟังเสียง แล้วพิมพ์คำให้ถูกต้อง (${setName})"
+4. ช่อง tts_text และ correct_answer ต้องตรงกันเป๊ะๆ เป็นคำศัพท์ภาษาไทยคำนั้น
+5. ช่อง explanation ให้ใส่ความหมายสั้นๆ หรือข้อสังเกตตัวสะกด/ตัวการันต์ที่เด็กมักเขียนผิด
+
+ใช้โครงสร้าง JSON นี้:
+[
+  {
+    "subject_name": "${subjectName}",
+    "unit_name": "${unitName}",
+    "question_type": "dictation",
+    "passage": null,
+    "question_text": "กดปุ่มลำโพงเพื่อฟังเสียง แล้วพิมพ์คำให้ถูกต้อง (${setName})",
+    "tts_text": "คำศัพท์ภาษาไทย",
+    "choice_a": null,
+    "choice_b": null,
+    "choice_c": null,
+    "choice_d": null,
+    "correct_answer": "คำศัพท์ภาษาไทย",
+    "explanation": "ความหมายหรือจุดสังเกตตัวสะกด..."
+  }
+]`;
+            } else {
+                promptText = `ทำหน้าที่เป็นครูภาษาอังกฤษระดับประถมศึกษาปีที่ 4
+จากไฟล์หรือรูปภาพที่แนบมานี้ ช่วยดึง "คำศัพท์ภาษาอังกฤษ" และ "ความหมายภาษาไทย" ออกมาให้ครบทุกคำ
+
+จากนั้นนำไปสร้างเป็นแบบฝึกหัดโหมดเขียนตามคำบอก (dictation) สำหรับนำเข้าฐานข้อมูลแอป "ตะลุยโจทย์ Kids"
+โดยใช้ข้อมูลต่อไปนี้:
+- subject_name: "${subjectName}"
+- unit_name: "${unitName}"
+
+เงื่อนไขสำคัญ:
+1. ตอบกลับมาเป็นโค้ด JSON Array ล้วนๆ เท่านั้น ไม่ต้องมีคำอธิบายเกริ่นนำหรือปิดท้าย
+2. ตรวจสอบตัวสะกดภาษาอังกฤษให้ถูกต้อง (ใช้ตัวพิมพ์เล็กทั้งหมด ยกเว้นคำเฉพาะ)
+3. ช่อง question_text ให้ใส่คำแปลภาษาไทยเพื่อเป็นคำใบ้ควบคู่กับเสียงอ่าน เช่น "ฟังเสียงแล้วพิมพ์คำศัพท์ภาษาอังกฤษ (แปลว่า: ซูเปอร์มาร์เก็ต) [${setName}]"
+4. ช่อง tts_text และ correct_answer ต้องตรงกันเป๊ะๆ เป็นคำศัพท์ภาษาอังกฤษคำนั้น
+5. ช่อง explanation ให้ใส่คำศัพท์ คำแปลภาษาไทย และตัวอย่างประโยคสั้นๆ 1 ประโยคที่เด็ก ป.4 เข้าใจง่าย
+
+ใช้โครงสร้าง JSON นี้:
+[
+  {
+    "subject_name": "${subjectName}",
+    "unit_name": "${unitName}",
+    "question_type": "dictation",
+    "passage": null,
+    "question_text": "ฟังเสียงแล้วพิมพ์คำศัพท์ภาษาอังกฤษ (แปลว่า: คำแปลภาษาไทย) [${setName}]",
+    "tts_text": "english word",
+    "choice_a": null,
+    "choice_b": null,
+    "choice_c": null,
+    "choice_d": null,
+    "correct_answer": "english word",
+    "explanation": "english word แปลว่า คำแปลภาษาไทย | ตัวอย่าง: ..."
+  }
+]`;
+            }
+
+            navigator.clipboard.writeText(promptText).then(() => {
+                const status = document.getElementById('dictGenStatus');
+                status.textContent = `✅ คัดลอกคำสั่ง AI (${lang === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ'} - ${setName}) เรียบร้อยแล้ว! นำไปวางพร้อมแนบรูปภาพได้เลย`;
+                status.classList.remove('hidden');
+                setTimeout(() => status.classList.add('hidden'), 4000);
+            }).catch(() => {
+                alert('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองใหม่อีกครั้ง');
+            });
+        }
+        
         async function importBulkJson() {
             const raw = document.getElementById('bulkJsonInput').value.trim();
             if (!raw) return alert('กรุณาวางโค้ด JSON ก่อนกดนำเข้า');
