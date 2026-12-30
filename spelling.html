@@ -152,10 +152,11 @@
     </div>
 
     <script>
-        // ⚠️ นำค่า SUPABASE_URL และ SUPABASE_ANON_KEY จากไฟล์ index.html เดิมมาวางตรงนี้ครับ
+        // เชื่อมต่อ Supabase โปรเจกต์ตะลุยโจทย์ Kids
         const SUPABASE_URL = 'https://odfxeieellydqnuwispu.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_1Hc6JvLigworUMxyqKlwTg_30nIrVxF';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         // State
         let allWords = [];
         let activeWords = [];
@@ -215,22 +216,39 @@
             speakText(w.tts_text || w.word, w.lang);
         }
 
-        // Load Data from Supabase
+        // Load Data from Supabase (แสดงข้อความ Error จริงหากเชื่อมต่อไม่สำเร็จ)
         async function loadWords() {
-            const { data, error } = await supabaseClient
-                .from('spelling_words')
-                .select('*')
-                .order('id', { ascending: true });
+            try {
+                const { data, error } = await supabaseClient
+                    .from('spelling_words')
+                    .select('*')
+                    .order('id', { ascending: true });
 
-            if (error || !data || data.length === 0) {
+                if (error) {
+                    document.getElementById('categoryList').innerHTML = `
+                        <div class="text-center py-6 text-rose-500 text-sm bg-rose-50 rounded-2xl p-4 border border-rose-200">
+                            <div class="font-bold mb-1">เกิดข้อผิดพลาดจาก Supabase:</div>
+                            <div class="text-xs font-mono break-all">${error.message}</div>
+                        </div>`;
+                    return;
+                }
+
+                if (!data || data.length === 0) {
+                    document.getElementById('categoryList').innerHTML = `
+                        <div class="text-center py-6 text-amber-700 text-sm bg-amber-50 rounded-2xl p-4 border border-amber-200">
+                            เชื่อมต่อ Supabase ได้แล้ว แต่ไม่พบข้อมูลในตาราง spelling_words (อาจติด RLS Policy)
+                        </div>`;
+                    return;
+                }
+
+                allWords = data;
+                renderCategories();
+            } catch (err) {
                 document.getElementById('categoryList').innerHTML = `
-                    <div class="text-center py-6 text-rose-500 text-sm">
-                        ยังไม่มีข้อมูลคำศัพท์ในตาราง spelling_words หรือตั้งค่า Supabase URL/KEY ไม่ถูกต้อง
+                    <div class="text-center py-6 text-rose-500 text-sm bg-rose-50 rounded-2xl p-4 border border-rose-200">
+                        ไม่สามารถโหลดข้อมูลได้: ${err.message}
                     </div>`;
-                return;
             }
-            allWords = data;
-            renderCategories();
         }
 
         function filterCategories(lang) {
@@ -394,7 +412,7 @@
 
                     // Magnetic Snap Detection
                     let closest = null;
-                    let minDist = 72; // ระยะดูดแม่เหล็ก (px)
+                    let minDist = 72;
                     document.querySelectorAll('.slot').forEach(slotEl => {
                         slotEl.classList.remove('snap-hover');
                         const sRect = slotEl.getBoundingClientRect();
